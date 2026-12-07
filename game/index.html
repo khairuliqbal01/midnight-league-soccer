@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight League — 5v5 Night Soccer</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #04101f; color: #ffffff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; }
+  header { width: min(1280px, 100%); display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  h1 { margin: 0; font-size: clamp(20px, 3vw, 32px); letter-spacing: 0.04em; color: #ffd166; }
+  header p { margin: 0; color: #cfe6ff; font-size: 14px; text-align: right; }
+  #wrap { width: min(1280px, 100%); }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 800; background: #07182e; border: 2px solid rgba(255,255,255,0.22); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.45); }
+  footer { width: min(1280px, 100%); display: flex; flex-wrap: wrap; gap: 8px 18px; color: #cfe6ff; font-size: 13px; }
+  footer strong { color: #ffffff; }
+  .pill { border: 1px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 4px 10px; background: rgba(255,255,255,0.06); }
+  @media (max-width: 720px) { header { flex-direction: column; align-items: flex-start; } header p { text-align: left; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Midnight League</h1>
+  <p>5v5 night soccer — stamina, through balls, rising shots, full time.</p>
+</header>
+<div id="wrap">
+  <canvas id="game" width="1280" height="800" aria-label="Midnight League soccer game canvas"></canvas>
+</div>
+<footer>
+  <span class="pill"><strong>Move</strong> WASD / arrows</span>
+  <span class="pill"><strong>Sprint</strong> Shift (stamina)</span>
+  <span class="pill"><strong>Pass</strong> X or click</span>
+  <span class="pill"><strong>Through ball</strong> C</span>
+  <span class="pill"><strong>Shoot</strong> hold Space, release</span>
+  <span class="pill"><strong>Switch</strong> Q</span>
+  <span class="pill"><strong>Tackle</strong> Z</span>
+  <span class="pill"><strong>Pause</strong> P</span>
+</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
