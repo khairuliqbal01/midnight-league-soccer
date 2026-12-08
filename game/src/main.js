@@ -73,7 +73,7 @@ export function handleMenuActions() {
     if (league.complete) {
       league = createLeague();
       refreshMenuState();
-      showMessage("New league. Six rounds, one trophy.");
+      showMessage("New league. Eight rounds, one trophy.");
     } else {
       startLeagueMatch();
     }
@@ -90,7 +90,7 @@ export function handleFullTimeActions() {
     if (league.complete && state.leagueRecorded) {
       league = createLeague();
       refreshMenuState();
-      showMessage("New league. Six rounds, one trophy.");
+      showMessage("New league. Eight rounds, one trophy.");
     } else if (state.leagueMatch) {
       startLeagueMatch();
     } else {
@@ -440,6 +440,21 @@ export function handleEvents(events) {
       case "passStreak":
         pushCommentary(state, "passStreak", { team: teamNameOf(event.team) });
         addMomentum(state, event.team, 5);
+        break;
+      case "pressTrap":
+        pushCommentary(state, "pressTrap", { team: teamNameOf(event.team), player: event.player });
+        addMomentum(state, event.team, 4);
+        break;
+      case "thirdMan":
+        pushCommentary(state, "thirdMan", { team: teamNameOf(event.team), player: event.player });
+        addMomentum(state, event.team, 3);
+        break;
+      case "risingShot":
+        pushCommentary(state, "risingShot", { team: teamNameOf(event.team), player: event.player });
+        break;
+      case "crowdWave":
+        pushCommentary(state, "crowdWave", { team: teamNameOf(event.team) });
+        addMomentum(state, event.team, 3);
         break;
       case "lateDrama":
         pushCommentary(state, "lateDrama");

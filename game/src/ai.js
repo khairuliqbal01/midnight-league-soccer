@@ -1,14 +1,35 @@
-// Team AI: formation shape with mentality shifts, club-style pressing,
-// passing choices, carrier decisions per club identity (press, counter,
-// possession, long shots, wall, sprint), chip shots over an advanced
-// keeper, slide tackles, and goalkeeper positioning and dives.
-import { MENTALITIES, PASS, PITCH, PLAYER, clamp, dist } from "./config.js";
-import { activePlayer, chipBall, keeperOf, movePlayer, playerById, shootBall, shortPass, teamPlayers, throughBall, tryTackle } from "./world.js";
+// Team AI: formation shape with mentality shifts, coordinated press traps
+// (one hunter presses, the next cuts the dangerous lane), third-man runs
+// beyond the receiver, passing choices, carrier decisions per club
+// identity (press, counter, possession, long shots, wall, sprint, wing
+// crosses, relentless tempo), chip shots over an advanced keeper, slide
+// tackles, and goalkeeper positioning and dives.
+import { MENTALITIES, PASS, PITCH, PLAYER, clamp, dist, passFactor } from "./config.js";
+import { activePlayer, chipBall, keeperOf, kickBall, movePlayer, outfielders, playerById, shootBall, shortPass, teamPlayers, throughBall, tryTackle } from "./world.js";
 
 export function styleFor(state, team) {
   if (team === "away") return state.clubStyle;
   const m = MENTALITIES[state.mentality] || MENTALITIES.balanced;
   return { press: clamp(0.55 + m.pressBonus, 0.1, 1), line: 0.5, passRisk: 0.45, shootRange: 255, pace: 1, keeper: 0.66, tackle: 1, dribble: 0.45 };
+}
+export function pressTrapLaneTarget(state, owner, defendingTeam) {
+  // The trap's second hunter does not chase the ball: it stands in the
+  // passing lane to the carrier's most dangerous outlet — the teammate
+  // furthest forward with the most open grass around him.
+  const dir = owner.team === "home" ? 1 : -1;
+  const mates = outfielders(state, owner.team).filter((p) => p.id !== owner.id);
+  if (!mates.length) return { x: owner.x, y: owner.y };
+  let best = mates[0], bestScore = -1e9;
+  for (const mate of mates) {
+    const forward = (mate.x - owner.x) * dir;
+    const openness = Math.min(nearestOpponent(state, mate).distance, 200);
+    const score = forward * 1.3 + openness * 0.8 - dist(owner, mate) * 0.25;
+    if (score > bestScore) { bestScore = score; best = mate; }
+  }
+  return {
+    x: owner.x + (best.x - owner.x) * 0.62,
+    y: owner.y + (best.y - owner.y) * 0.62,
+  };
 }
 export function formationTarget(state, player) {
   const style = styleFor(state, player.team);
@@ -128,8 +149,19 @@ export function updateCarrierAI(state, carrier, dt, events) {
   const distGoal = dist(carrier, goal);
   carrier.thinkT = (carrier.thinkT || 0) - dt;
   if (carrier.thinkT <= 0) {
-    carrier.thinkT = (0.5 + Math.random() * 0.35) * state.difficulty.think;
+    carrier.thinkT = (0.5 + Math.random() * 0.35) * state.difficulty.think * (style.tempo || 1);
     const shootRange = style.shootRange * (0.85 + carrier.rating.shot / 300);
+    const cy = PITCH.y + PITCH.h / 2;
+    if (style.cross && Math.abs(carrier.y - cy) > 138 && distGoal < 475 && Math.random() < style.cross * 0.72) {
+      // Wing play: the wide carrier swings an early cross for the far post.
+      const goalX = dir === 1 ? PITCH.x + PITCH.w : PITCH.x;
+      const tx = goalX - dir * 72;
+      const ty = cy + (Math.random() * 90 - 45);
+      kickBall(state, carrier, tx, ty, 545 * passFactor(carrier), 255, dir * 42);
+      state.ball.cross = { team: carrier.team, x: tx, y: ty, takerId: carrier.id, t: 0 };
+      events.push({ type: "kick" });
+      return;
+    }
     const angleOk = Math.abs(carrier.y - goal.y) < 300 || distGoal < 190;
     if (distGoal < 300 && keeperAdvanced(state, carrier.team) && Math.random() < 0.3) {
       chipBall(state, carrier, goal.y + (Math.random() * 50 - 25));
@@ -160,16 +192,24 @@ export function updateCarrierAI(state, carrier, dt, events) {
     ? { x: carrier.x + (carrier.x - pressure.player.x) * 0.8, y: carrier.y + (carrier.y - pressure.player.y) * 0.8 }
     : goal;
   const dribbleWeave = Math.sin(state.time * (2 + style.dribble * 2) + carrier.index) * (10 + style.dribble * 22);
-  const target = { x: goal.x * 0.82 + avoid.x * 0.18, y: goal.y * 0.62 + avoid.y * 0.38 + dribbleWeave };
+  // Wing carriers hug the touchline longer so the cross stays on.
+  const wideHold = style.cross ? 0.3 : 0;
+  const target = { x: goal.x * 0.82 + avoid.x * 0.18, y: goal.y * (0.62 - wideHold) + avoid.y * 0.38 + carrier.y * wideHold + dribbleWeave };
   moveToward(state, carrier, target, dt, distGoal > 220 && carrier.stamina > 30 && pressure.distance > 130);
 }
 export function updatePressing(state, team, dt, events) {
+  // Coordinated press trap: the nearest hunter presses the carrier, the
+  // next hunter cuts the most dangerous passing lane, and a carrier
+  // pinned near the touchline draws a third hunter to close the trap.
   const owner = state.ball.owner ? playerById(state, state.ball.owner) : null;
   const mates = teamPlayers(state, team).filter((p) => p.role !== "GK" && !(team === "home" && p.id === state.activeId));
   if (!owner || owner.team === team) return;
   const style = styleFor(state, team);
-  const pressCount = style.press * state.difficulty.press > 0.72 ? 2 : 1;
+  const cy = PITCH.y + PITCH.h / 2;
+  let pressCount = style.press * state.difficulty.press > 0.72 ? 2 : 1;
+  if (Math.abs(owner.y - cy) > 205) pressCount = Math.min(3, pressCount + 1);
   const sorted = [...mates].sort((a, b) => dist(a, owner) - dist(b, owner));
+  const lane = pressTrapLaneTarget(state, owner, team);
   sorted.forEach((p, i) => {
     if (i < pressCount) {
       moveToward(state, p, owner, dt, p.stamina > 24);
@@ -181,8 +221,14 @@ export function updatePressing(state, team, dt, events) {
         tryTackle(state, p, events, true);
       }
     } else if (i === pressCount) {
-      const lane = { x: owner.x + (p.team === "home" ? 66 : -66), y: owner.y + (p.index % 2 === 0 ? -58 : 58) };
-      moveToward(state, p, lane, dt, false);
+      moveToward(state, p, lane, dt, p.stamina > 30);
+      const laneClosed = dist(p, lane) < 55;
+      const carrierPressed = sorted[0] && dist(sorted[0], owner) < 100;
+      if (laneClosed && carrierPressed && state.time - (state._trapCommAt || -99) > 20) {
+        state._trapCommAt = state.time;
+        events.push({ type: "pressTrap", team, player: p.name });
+      }
+      if (dist(p, owner) < PLAYER.tackleRange + 8) tryTackle(state, p, events, false);
     } else {
       moveToward(state, p, formationTarget(state, p), dt, false);
     }
@@ -219,6 +265,9 @@ export function updateAI(state, dt, events) {
     return;
   }
   const owner = state.ball.owner ? playerById(state, state.ball.owner) : null;
+  if (state.thirdMan && (state.time > state.thirdMan.until || !owner || owner.team !== state.thirdMan.team)) {
+    state.thirdMan = null;
+  }
   for (const p of state.players) {
     if (p.role === "GK" || p.sentOff) continue;
     if (p.hasBall) {
@@ -228,6 +277,11 @@ export function updateAI(state, dt, events) {
     if (p.team === "home" && p.id === state.activeId) continue;
     if (owner && owner.team !== p.team) continue;
     if (!owner) continue;
+    if (state.thirdMan && p.id === state.thirdMan.runnerId && state.time < state.thirdMan.until && owner.team === p.team) {
+      // Third-man run: sprint beyond the receiver into the vacated space.
+      moveToward(state, p, state.thirdMan.target, dt, p.stamina > 22);
+      continue;
+    }
     moveToward(state, p, formationTarget(state, p), dt, false);
   }
   updatePressing(state, "away", dt, events);

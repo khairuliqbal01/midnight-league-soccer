@@ -29,7 +29,7 @@ export const PLAYER = {
   controlRange: 25,
 };
 export const PASS = { shortSpeed: 430, throughSpeed: 520, leadSeconds: 0.85, laneWidth: 92 };
-export const SHOT = { minSpeed: 520, maxSpeed: 980, chargeSeconds: 0.85, lift: 190, curve: 150 };
+export const SHOT = { minSpeed: 520, maxSpeed: 1020, chargeSeconds: 0.85, lift: 215, curve: 175 };
 export const PALETTE = {
   night: "#07182e",
   nightEdge: "#0b2442",
@@ -55,8 +55,8 @@ export const PALETTE = {
   yellowCard: "#ffd60a",
   redCard: "#ef476f",
 };
-// Four formation shapes. The player cycles the first three with F; AI clubs
-// also use the diamond. Spots are normalised pitch coordinates for the home
+// Six formation shapes. The player cycles all six with F; AI clubs each
+// favour one shape. Spots are normalised pitch coordinates for the home
 // team attacking right; the away team mirrors x.
 export const FORMATIONS = {
   balanced: {
@@ -99,8 +99,28 @@ export const FORMATIONS = {
       { role: "FW", x: 0.58, y: 0.50 },
     ],
   },
+  wings: {
+    label: "Wings 1-2-1 Wide",
+    spots: [
+      { role: "GK", x: 0.045, y: 0.50 },
+      { role: "DF", x: 0.20, y: 0.50 },
+      { role: "MF", x: 0.42, y: 0.10 },
+      { role: "MF", x: 0.42, y: 0.90 },
+      { role: "FW", x: 0.58, y: 0.50 },
+    ],
+  },
+  counter: {
+    label: "Counter 2-0-2",
+    spots: [
+      { role: "GK", x: 0.045, y: 0.50 },
+      { role: "DF", x: 0.18, y: 0.30 },
+      { role: "DF", x: 0.18, y: 0.70 },
+      { role: "FW", x: 0.52, y: 0.20 },
+      { role: "FW", x: 0.52, y: 0.80 },
+    ],
+  },
 };
-export const HOME_FORMATION_KEYS = ["balanced", "attack", "wall"];
+export const HOME_FORMATION_KEYS = ["balanced", "attack", "wall", "diamond", "wings", "counter"];
 export const MENTALITIES = {
   defensive: { label: "Defensive", lineShift: -46, pressBonus: -0.12, pushBonus: -30 },
   balanced: { label: "Balanced", lineShift: 0, pressBonus: 0, pushBonus: 0 },
@@ -114,7 +134,7 @@ export const WEATHERS = {
   rain: { label: "Rain", ballFriction: 0.80, playerSpeed: 0.96, keeperDiveDist: 300, shotSpread: 1.12 },
   fog: { label: "Fog", ballFriction: 0.62, playerSpeed: 0.99, keeperDiveDist: 225, shotSpread: 1.05 },
 };
-export const WEATHER_BY_ROUND = ["clear", "rain", "fog", "clear", "fog", "rain"];
+export const WEATHER_BY_ROUND = ["clear", "rain", "fog", "clear", "fog", "rain", "clear", "fog"];
 export const DIFFICULTIES = {
   amateur: { label: "Amateur", aiSpeed: 0.88, think: 1.35, shotAcc: 0.78, keeper: 0.78, press: 0.68, tackle: 0.8 },
   pro: { label: "Pro", aiSpeed: 1, think: 1, shotAcc: 1, keeper: 1, press: 1, tackle: 1 },

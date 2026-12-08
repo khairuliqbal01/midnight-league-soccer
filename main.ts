@@ -2,17 +2,20 @@
 // best-soccer-game competition, written from scratch for this entry. The game is this
 // directory's game/ folder: plain static files a desktop browser loads offline
 // (game/index.html and its ES modules, no library, no network request, no eval, no
-// cookies). You coach Midnight through a six-round league against 6 AI clubs with
+// cookies). You coach Midnight through an eight-round league against 8 AI clubs with
 // distinct styles (high press, counter-attack, possession, long shots, a deep wall,
-// raw pace), each with its own kit, formation and rated five-player squad — 38 named
-// players in all. Matches run to a 90:00 clock with half time, three difficulties,
-// three weathers that change ball friction and keeper reactions, four switchable
-// formations, three mentalities, a three-man bench, and full set pieces: throw-ins,
-// corners with contested headers and short-corner options, goal kicks, free kicks
-// against a two-man wall, and penalties. Fouls bring yellow and red cards; drawn
-// league matches go to a five-round penalty shootout worth a bonus point. A live
-// commentary ticker draws on 100 written lines, a momentum meter tracks the flow,
-// and full time shows ten statistics, the league table, round results, scorers,
+// raw pace, wing crosses, relentless tempo), each with its own patterned kit,
+// formation and rated five-player squad — 48 named players in all. Matches run to a
+// 90:00 clock with half time, three difficulties, three weathers that change ball
+// friction and keeper reactions, six switchable formations, three mentalities, a
+// three-man bench, and full set pieces: throw-ins, corners with contested headers
+// and short-corner options, goal kicks, free kicks against a two-man wall, and
+// penalties. Defending teams spring coordinated press traps while attackers answer
+// with third-man runs; charged shots rise and bend with a golden trail. Fouls bring
+// yellow and red cards; drawn league matches go to a five-round penalty shootout
+// worth a bonus point. A live commentary ticker draws on 160 written lines, a
+// momentum meter tracks the flow, the crowd waves as attacks build, and full time
+// shows big-stat tiles, ten statistics, the league table, round results, scorers,
 // assists and the player of the match. This program hands the entry in: it copies
 // game/ and screenshots/ from beside this file to /output and writes
 // /output/dossier.json, the summary the judge reads, with the vendored make.fun
@@ -23,7 +26,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-const ENTRY_TITLE = 'Midnight League: 6-Club League, 4 Formations, 100 Commentary Lines, Shootouts';
+const ENTRY_TITLE = 'Midnight League: 8-Club League, Press Traps, Third-Man Runs, 160 Commentary Lines, Shootouts';
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';

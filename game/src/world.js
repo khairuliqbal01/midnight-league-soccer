@@ -25,7 +25,7 @@ export function createPlayer(team, index, spot, entry, saveSkill) {
     skin: PALETTE.skin[index % PALETTE.skin.length],
     goals: 0, assists: 0, saves: 0, tacklesWon: 0, passesMade: 0,
     yellow: 0, sentOff: false, onBench: false, usedSub: false,
-    thinkT: 0, holdT: 0, spTarget: null,
+    thinkT: 0, holdT: 0, spTarget: null, jumpT: 0,
   };
 }
 export function createBall() {
@@ -70,6 +70,9 @@ export function createMatch(league) {
     crowdEnergy: 0.25,
     crowdBanner: "",
     crowdBannerT: 0,
+    netRippleAt: -99,
+    netRippleSide: 0,
+    thirdMan: null,
     stats: freshStats(),
     possessionTeam: "home",
     lastScorer: "",
@@ -155,7 +158,7 @@ export function resetKickoff(state, teamWithBall) {
       const home = pitchPoint(spots[i].x, spots[i].y);
       p.homeX = home.x; p.homeY = home.y; p.role = spots[i].role;
       if (!p.sentOff) { p.x = home.x; p.y = home.y; }
-      p.vx = 0; p.vy = 0; p.hasBall = false; p.diveT = 0; p.kickT = 0; p.spTarget = null;
+      p.vx = 0; p.vy = 0; p.hasBall = false; p.diveT = 0; p.kickT = 0; p.spTarget = null; p.jumpT = 0;
     });
   }
   const c = pitchPoint(0.5, 0.5);
@@ -285,6 +288,9 @@ export function shootBall(state, player, power, aimY, opts = {}) {
   state.ball.shotPower = p;
   state.ball.shotAge = 0;
   state.ball.header = !!opts.header;
+  if (p > 0.68 && !opts.header && !opts.penalty) {
+    state._risingShot = { player: player.name, team: player.team, at: state.time };
+  }
   state.stats.shots[player.team]++;
   return true;
 }
@@ -300,10 +306,38 @@ export function chipBall(state, player, aimY) {
   state.stats.shots[player.team]++;
   return true;
 }
+export function updateCrowdForAttack(state, dt, events) {
+  // The crowd rises as an attack reaches the final third: energy climbs,
+  // the banner urges the home side on, and a wave rolls around the ground.
+  const b = state.ball;
+  const owner = b.owner ? playerById(state, b.owner) : null;
+  const homeFinalThird = b.x > PITCH.x + PITCH.w * 0.66 && (!owner || owner.team === "home");
+  const awayFinalThird = b.x < PITCH.x + PITCH.w * 0.34 && (!owner || owner.team === "away");
+  if (homeFinalThird) {
+    state.crowdEnergy = clamp(state.crowdEnergy + dt * 0.85, 0.22, 1);
+    if (state.crowdBannerT <= 0 && state.mode === "playing") {
+      state.crowdBanner = Math.floor(state.clock / 60) % 2 === 0 ? "ATTACK! ATTACK!" : "SHOOT! SHOOT!";
+      state.crowdBannerT = 2.5;
+    }
+    if (state.crowdEnergy > 0.72 && state.time - (state._crowdWaveAt || -99) > 26) {
+      state._crowdWaveAt = state.time;
+      events.push({ type: "crowdWave", team: "home" });
+    }
+  } else if (awayFinalThird) {
+    state.crowdEnergy = clamp(state.crowdEnergy + dt * 0.4, 0.22, 0.85);
+  }
+}
 export function stepBall(state, dt, events) {
   const b = state.ball;
   b.trail.push({ x: b.x, y: b.y, z: b.z });
-  if (b.trail.length > 14) b.trail.shift();
+  const trailCap = b.shotBy ? 26 : 12;
+  while (b.trail.length > trailCap) b.trail.shift();
+  for (const p of state.players) if (p.jumpT > 0) p.jumpT -= dt;
+  if (state._risingShot) {
+    events.push({ type: "risingShot", player: state._risingShot.player, team: state._risingShot.team });
+    state._risingShot = null;
+  }
+  updateCrowdForAttack(state, dt, events);
   if (b.owner) {
     const owner = playerById(state, b.owner);
     if (owner) placeBallAtFeet(state, owner);
@@ -409,6 +443,9 @@ export function scoreGoal(state, team, events) {
   state.crowdEnergy = 1;
   state.crowdBanner = team === "home" ? "MIDNIGHT! MIDNIGHT!" : `${state.teams.away.name.toUpperCase()}!`;
   state.crowdBannerT = 4;
+  state.netRippleAt = state.time;
+  state.netRippleSide = team === "home" ? 1 : -1;
+  state.thirdMan = null;
   spawnConfetti(state, team);
   events.push({ type: wasPenalty ? "penaltyGoal" : "goal", team, scorer: state.lastScorer, assist: state.lastAssist, player: state.lastScorer });
   if (state.lastAssist) events.push({ type: "assist", team, scorer: state.lastScorer, assist: state.lastAssist });
@@ -550,11 +587,35 @@ export function tryCollectBall(state, events) {
     if (state.passStreak.team === best.team) state.passStreak.count++;
     else state.passStreak = { team: best.team, count: 1 };
     if (state.passStreak.count === 5) events.push({ type: "passStreak", team: best.team });
+    startThirdManRun(state, best, b.passFrom.id, events);
   } else if (b.passFrom && best.team !== b.passFrom.team) {
     state.passStreak = { team: null, count: 0 };
   }
   giveBall(state, best);
   events.push({ type: "collect", player: best.id });
+}
+export function startThirdManRun(state, receiver, passerId, events) {
+  // After a completed pass, a third teammate sprints beyond the receiver
+  // into the space the press vacated. Stamina gates how often it fires.
+  const dir = receiver.team === "home" ? 1 : -1;
+  const cy = goalCenterY();
+  const candidates = outfielders(state, receiver.team).filter((p) =>
+    p.id !== receiver.id && p.id !== passerId && p.stamina > 38 && (receiver.team !== "home" || p.id !== state.activeId));
+  if (!candidates.length) return;
+  candidates.sort((a, b2) => {
+    const roleScore = (p) => (p.role === "FW" ? 0 : p.role === "MF" ? 60 : 140);
+    return roleScore(a) + dist(a, receiver) * 0.4 - (roleScore(b2) + dist(b2, receiver) * 0.4);
+  });
+  const runner = candidates[0];
+  const target = {
+    x: clamp(receiver.x + dir * 185, PITCH.x + 30, PITCH.x + PITCH.w - 30),
+    y: clamp(receiver.y + (receiver.y < cy ? 105 : -105), PITCH.y + 30, PITCH.y + PITCH.h - 30),
+  };
+  state.thirdMan = { team: receiver.team, runnerId: runner.id, target, until: state.time + 2.4 };
+  if (state.time - (state._thirdManCommAt || -99) > 22) {
+    state._thirdManCommAt = state.time;
+    events.push({ type: "thirdMan", team: receiver.team, player: runner.name });
+  }
 }
 export function tryTackle(state, tackler, events, slide = false) {
   const b = state.ball;
@@ -663,20 +724,22 @@ export function positionForSetPiece(state, sp) {
   const set = (p, x, y) => { if (p) p.spTarget = { x: clamp(x, PITCH.x + 14, PITCH.x + PITCH.w - 14), y: clamp(y, PITCH.y + 14, PITCH.y + PITCH.h - 14) }; };
   set(taker, sp.x - dir * 16, sp.y);
   if (sp.type === "corner") {
+    // Spread the box so every duel is readable: near post, penalty spot,
+    // far post, plus an edge-of-box option on each side.
     const boxSpots = [
-      { x: goalX - dir * 46, y: cy - 30 }, { x: goalX - dir * 78, y: cy + 8 }, { x: goalX - dir * 40, y: cy + 44 },
+      { x: goalX - dir * 44, y: cy - 68 }, { x: goalX - dir * 96, y: cy - 4 }, { x: goalX - dir * 48, y: cy + 62 },
     ];
     const byNearGoal = [...attackers].sort((a, b) => Math.abs(a.x - goalX) - Math.abs(b.x - goalX));
     byNearGoal.forEach((p, i) => {
       if (i < boxSpots.length) set(p, boxSpots[i].x, boxSpots[i].y);
-      else set(p, goalX - dir * 190, cy + (i % 2 ? 60 : -60));
+      else set(p, goalX - dir * 205, cy - 46);
     });
     const defByNearGoal = [...defenders].sort((a, b) => Math.abs(a.x - goalX) - Math.abs(b.x - goalX));
     defByNearGoal.forEach((p, i) => {
-      if (i < boxSpots.length) set(p, boxSpots[i].x - dir * 16, boxSpots[i].y + (i % 2 ? 14 : -14));
-      else set(p, goalX - dir * 170, cy);
+      if (i < boxSpots.length) set(p, boxSpots[i].x - dir * 24, boxSpots[i].y + (i === 1 ? 30 : -28));
+      else set(p, goalX - dir * 185, cy + 52);
     });
-    set(defKeeper, goalX - dir * 22, cy);
+    set(defKeeper, goalX - dir * 24, cy + clamp((sp.y - cy) * 0.22, -34, 34));
     set(attKeeper, attKeeper.homeX, attKeeper.homeY);
   } else if (sp.type === "freekick") {
     const distGoal = Math.abs(goalX - sp.x);
@@ -883,6 +946,9 @@ export function resolveCross(state, dt, events) {
   }
   const attacker = attackers.sort((a, b2) => dist(a, cross) - dist(b2, cross))[0];
   const defender = defenders.sort((a, b2) => dist(a, cross) - dist(b2, cross))[0];
+  // Both duelists leave the ground for the header contest.
+  if (attacker) attacker.jumpT = 0.5;
+  if (defender) defender.jumpT = 0.5;
   if (attacker) {
     const headerChance = clamp(0.34 + attacker.rating.shot / 260 - defenders.length * 0.07, 0.12, 0.72);
     if (Math.random() < headerChance) {

@@ -1,8 +1,8 @@
-// The Midnight League: six AI clubs with distinct styles, kits and squads,
-// a seven-team table, six rounds of fixtures, simulated results for the
-// matches Midnight does not play, and a champion at the end of round six.
-// A drawn league match goes to a penalty shootout; the shootout winner
-// earns one bonus point on top of the draw point.
+// The Midnight League: eight AI clubs with distinct styles, kit patterns
+// and squads, a nine-team table, eight rounds of fixtures, simulated
+// results for the matches Midnight does not play, and a champion at the
+// end of round eight. A drawn league match goes to a penalty shootout;
+// the shootout winner earns one bonus point on top of the draw point.
 import { WEATHER_BY_ROUND, clamp } from "./config.js";
 
 export const MIDNIGHT_TEAM = {
@@ -21,6 +21,7 @@ export const CLUBS = [
     blurb: "Presses in pairs and hunts the ball. Pass quickly or lose it.",
     formation: "balanced",
     colors: { jersey: "#19b8a6", dark: "#087f73", shorts: "#102a43", keeper: "#b388ff" },
+    pattern: "stripes",
     style: { press: 0.92, line: 0.72, passRisk: 0.5, shootRange: 245, pace: 1.0, keeper: 0.55, tackle: 1.15, dribble: 0.4 },
     strength: { att: 74, def: 72 },
     squad: [
@@ -39,6 +40,7 @@ export const CLUBS = [
     blurb: "Sits deep, then breaks at pace with through balls.",
     formation: "diamond",
     colors: { jersey: "#e63946", dark: "#9d1b2e", shorts: "#1d3557", keeper: "#4cc9f0" },
+    pattern: "sash",
     style: { press: 0.32, line: 0.24, passRisk: 0.85, shootRange: 265, pace: 1.09, keeper: 0.6, tackle: 0.95, dribble: 0.55 },
     strength: { att: 78, def: 70 },
     squad: [
@@ -57,6 +59,7 @@ export const CLUBS = [
     blurb: "Keeps the ball with short passes and waits for the gap.",
     formation: "diamond",
     colors: { jersey: "#9b5de5", dark: "#5a189a", shorts: "#10002b", keeper: "#00f5d4" },
+    pattern: "split",
     style: { press: 0.5, line: 0.55, passRisk: 0.18, shootRange: 205, pace: 0.97, keeper: 0.62, tackle: 0.85, dribble: 0.3 },
     strength: { att: 76, def: 76 },
     squad: [
@@ -75,6 +78,7 @@ export const CLUBS = [
     blurb: "Shoots from anywhere. Close them down early.",
     formation: "attack",
     colors: { jersey: "#fb8500", dark: "#b35c00", shorts: "#023047", keeper: "#8ecae6" },
+    pattern: "hoops",
     style: { press: 0.52, line: 0.5, passRisk: 0.45, shootRange: 345, pace: 1.0, keeper: 0.58, tackle: 0.95, dribble: 0.35 },
     strength: { att: 80, def: 68 },
     squad: [
@@ -93,6 +97,7 @@ export const CLUBS = [
     blurb: "Three defenders and a superb keeper. Patience required.",
     formation: "wall",
     colors: { jersey: "#adb5bd", dark: "#495057", shorts: "#212529", keeper: "#06d6a0" },
+    pattern: "split",
     style: { press: 0.36, line: 0.14, passRisk: 0.3, shootRange: 215, pace: 0.95, keeper: 0.88, tackle: 1.2, dribble: 0.22 },
     strength: { att: 68, def: 86 },
     squad: [
@@ -111,6 +116,7 @@ export const CLUBS = [
     blurb: "The fastest side in the league. They run at you all night.",
     formation: "attack",
     colors: { jersey: "#00f5d4", dark: "#00a896", shorts: "#3a0ca3", keeper: "#f72585" },
+    pattern: "stripes",
     style: { press: 0.62, line: 0.58, passRisk: 0.55, shootRange: 255, pace: 1.16, keeper: 0.57, tackle: 0.9, dribble: 0.8 },
     strength: { att: 82, def: 66 },
     squad: [
@@ -119,6 +125,44 @@ export const CLUBS = [
       { name: "Rune", pace: 92, shot: 72, pass: 78, stam: 90 },
       { name: "Vex", pace: 95, shot: 80, pass: 76, stam: 90 },
       { name: "Nova", pace: 96, shot: 89, pass: 74, stam: 88 },
+    ],
+  },
+  {
+    id: "skyline-wings",
+    name: "Skyline Wings",
+    short: "SKY",
+    styleLabel: "Wing play",
+    blurb: "Stretches you wide and crosses early for the far-post runner.",
+    formation: "wings",
+    colors: { jersey: "#48cae4", dark: "#0077b6", shorts: "#03045e", keeper: "#ffb703" },
+    pattern: "hoops",
+    style: { press: 0.58, line: 0.62, passRisk: 0.6, shootRange: 232, pace: 1.05, keeper: 0.6, tackle: 0.9, dribble: 0.5, cross: 0.75 },
+    strength: { att: 79, def: 71 },
+    squad: [
+      { name: "Alto", pace: 76, shot: 58, pass: 74, stam: 84 },
+      { name: "Wren", pace: 88, shot: 66, pass: 82, stam: 86 },
+      { name: "Cielo", pace: 90, shot: 70, pass: 86, stam: 88 },
+      { name: "Marlin", pace: 86, shot: 80, pass: 78, stam: 86 },
+      { name: "Heron", pace: 84, shot: 87, pass: 74, stam: 84 },
+    ],
+  },
+  {
+    id: "tempest-tempo",
+    name: "Tempest Tempo",
+    short: "TEM",
+    styleLabel: "Relentless tempo",
+    blurb: "Never lets the game breathe. Quick restarts, quicker decisions.",
+    formation: "counter",
+    colors: { jersey: "#ff5d8f", dark: "#b5174a", shorts: "#240046", keeper: "#ffd166" },
+    pattern: "sash",
+    style: { press: 0.8, line: 0.66, passRisk: 0.38, shootRange: 242, pace: 1.08, keeper: 0.64, tackle: 1.05, dribble: 0.45, tempo: 0.62 },
+    strength: { att: 77, def: 75 },
+    squad: [
+      { name: "Gale", pace: 80, shot: 60, pass: 74, stam: 90 },
+      { name: "Rush", pace: 90, shot: 68, pass: 78, stam: 92 },
+      { name: "Bolt", pace: 92, shot: 74, pass: 80, stam: 90 },
+      { name: "Squall", pace: 88, shot: 82, pass: 82, stam: 92 },
+      { name: "Cyclone", pace: 91, shot: 90, pass: 76, stam: 90 },
     ],
   },
 ];
