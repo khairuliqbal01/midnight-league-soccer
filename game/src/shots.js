@@ -1,12 +1,22 @@
-// Deterministic screenshot stages: ?shot=cover|goal|through|fulltime freezes a readable match moment.
-import { PITCH, pitchPoint } from "./config.js";
-import { giveBall, playerById, spawnConfetti } from "./world.js";
+// Deterministic screenshot stages: ?shot=cover|corner|goal|fulltime freezes
+// a readable league moment — a live attack with commentary and momentum, a
+// corner about to be delivered, a goal celebration at the corner flag, and
+// the full-time statistics and league table screen.
+import { PITCH, goalCenterY, pitchPoint } from "./config.js";
+import { applyFormation, createMatch, giveBall, playerById, spawnConfetti, startSetPiece } from "./world.js";
+import { createLeague, recordMatch } from "./league.js";
+import { pushCommentary } from "./commentary.js";
 
 export function shotFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const shot = params.get("shot") || "";
-  const map = { start: "cover", play: "cover", end: "fulltime", cover: "cover", goal: "goal", through: "through", fulltime: "fulltime" };
+  const map = { start: "cover", play: "cover", end: "fulltime", cover: "cover", corner: "corner", goal: "goal", through: "cover", fulltime: "fulltime" };
   return map[shot] || "";
+}
+export function stagedLeague() {
+  const league = createLeague();
+  recordMatch(league, 2, 0, null);
+  return league;
 }
 export function place(state, id, nx, ny, facing) {
   const p = playerById(state, id);
@@ -27,82 +37,111 @@ export function stageAttackShape(state) {
   place(state, "away-3", 0.66, 0.58, Math.PI);
   place(state, "away-4", 0.50, 0.64, Math.PI + 0.2);
 }
+export function richStats(state, home, away) {
+  state.stats.shots = { home: home.shots, away: away.shots };
+  state.stats.onTarget = { home: home.onTarget, away: away.onTarget };
+  state.stats.passes = { home: home.passes, away: away.passes };
+  state.stats.passesCompleted = { home: home.completed, away: away.completed };
+  state.stats.saves = { home: home.saves, away: away.saves };
+  state.stats.tackles = { home: home.tackles, away: away.tackles };
+  state.stats.corners = { home: home.corners, away: away.corners };
+  state.stats.fouls = { home: home.fouls, away: away.fouls };
+  state.stats.yellow = { home: home.yellow, away: away.yellow };
+  state.stats.possessionTime = { home: home.poss, away: away.poss };
+}
 export function applyShotStage(state, shot) {
   if (!shot) return false;
+  const league = stagedLeague();
+  const fresh = createMatch(league);
+  Object.assign(state, fresh);
   state.shotStage = shot;
   state.mode = "playing";
   state.paused = false;
   state.confetti = [];
+  const cy = goalCenterY();
   if (shot === "cover") {
     state.score = { home: 2, away: 1 };
-    state.clock = 78 * 60 + 24;
     state.half = 2;
+    applyFormation(state, "home", "attack");
     stageAttackShape(state);
     const fw = playerById(state, "home-4");
     fw.stamina = 72;
+    playerById(state, "home-3").stamina = 64;
+    playerById(state, "away-3").stamina = 58;
+    playerById(state, "away-3").yellow = 1;
     giveBall(state, fw);
     state.activeId = fw.id;
-    state.stats.shots = { home: 9, away: 6 };
-    state.stats.onTarget = { home: 5, away: 3 };
-    state.stats.passes = { home: 64, away: 48 };
-    state.stats.saves = { home: 2, away: 3 };
-    state.stats.possessionTime = { home: 118, away: 84 };
+    richStats(state,
+      { shots: 9, onTarget: 5, passes: 64, completed: 51, saves: 2, tackles: 8, corners: 4, fouls: 3, yellow: 0, poss: 118 },
+      { shots: 6, onTarget: 3, passes: 48, completed: 33, saves: 3, tackles: 7, corners: 2, fouls: 5, yellow: 1, poss: 84 });
+    state.clock = 74 * 60 + 10;
+    pushCommentary(state, "save", { keeper: "Raka" });
+    state.clock = 76 * 60 + 40;
+    pushCommentary(state, "corner", { team: "Midnight", player: "Arka" });
+    state.clock = 78 * 60 + 24;
+    pushCommentary(state, "passStreak", { team: "Midnight" });
+    state.momentum = 38;
     state.message = "Through ball is on: press C into the space";
     state.messageT = 999;
-    state.crowdEnergy = 0.45;
+    state.crowdEnergy = 0.5;
+  } else if (shot === "corner") {
+    state.score = { home: 2, away: 1 };
+    state.clock = 81 * 60 + 12;
+    state.half = 2;
+    applyFormation(state, "home", "attack");
+    stageAttackShape(state);
+    richStats(state,
+      { shots: 10, onTarget: 5, passes: 70, completed: 55, saves: 2, tackles: 9, corners: 5, fouls: 4, yellow: 0, poss: 124 },
+      { shots: 6, onTarget: 3, passes: 50, completed: 34, saves: 3, tackles: 8, corners: 2, fouls: 6, yellow: 1, poss: 86 });
+    const events = [];
+    startSetPiece(state, "corner", "home", PITCH.x + PITCH.w - 16, PITCH.y + 16, events);
+    for (const p of state.players) {
+      if (p.spTarget) { p.x = p.spTarget.x; p.y = p.spTarget.y; }
+    }
+    state.setPiece.phase = "ready";
+    state.setPiece.t = 0;
+    state.setPiece.aimY = cy - 18;
+    state.activeId = state.setPiece.takerId;
+    pushCommentary(state, "corner", { team: "Midnight", player: playerById(state, state.setPiece.takerId).name });
+    state.momentum = 45;
+    state.crowdEnergy = 0.62;
   } else if (shot === "goal") {
     state.score = { home: 3, away: 1 };
     state.clock = 78 * 60 + 31;
     state.half = 2;
+    applyFormation(state, "home", "attack");
     stageAttackShape(state);
-    place(state, "home-4", 0.86, 0.47, 0);
+    place(state, "home-4", 0.962, 0.07, -0.6);
+    place(state, "home-3", 0.90, 0.16, -0.4);
+    place(state, "home-2", 0.85, 0.10, -0.3);
     place(state, "away-0", 0.94, 0.62, Math.PI);
     const keeper = playerById(state, "away-0");
     keeper.diveT = 0.5; keeper.diveDir = 1;
     state.ball.owner = null;
     for (const p of state.players) p.hasBall = false;
     state.ball.x = PITCH.x + PITCH.w + 12;
-    state.ball.y = PITCH.y + PITCH.h / 2 - 18;
+    state.ball.y = cy - 18;
     state.ball.z = 10; state.ball.vx = 0; state.ball.vy = 0;
     state.ball.shotBy = "home-4";
     state.lastScorer = "Dimas";
+    state.lastScorerId = "home-4";
+    state.lastAssist = "Arka";
+    state.lastGoalTeam = "home";
+    playerById(state, "home-4").goals = 2;
+    playerById(state, "home-3").assists = 1;
     state.mode = "celebration";
     state.celebrationT = 999;
     state.crowdEnergy = 1;
+    state.crowdBanner = "MIDNIGHT! MIDNIGHT!";
+    state.crowdBannerT = 999;
     spawnConfetti(state, "home");
-    for (const c of state.confetti) { c.y = 90 + Math.random() * 260; c.life = 999; }
-    state.stats.shots = { home: 10, away: 6 };
-    state.stats.onTarget = { home: 6, away: 3 };
-    state.stats.passes = { home: 66, away: 48 };
-    state.stats.saves = { home: 2, away: 3 };
-    state.stats.possessionTime = { home: 120, away: 84 };
-  } else if (shot === "through") {
-    state.score = { home: 1, away: 1 };
-    state.clock = 63 * 60 + 10;
-    state.half = 2;
-    stageAttackShape(state);
-    place(state, "home-3", 0.58, 0.44, 0.15);
-    place(state, "home-4", 0.72, 0.34, -0.15);
-    place(state, "away-0", 0.90, 0.44, Math.PI);
-    place(state, "away-1", 0.70, 0.58, Math.PI);
-    const runner = playerById(state, "home-4");
-    runner.stamina = 58; runner.sprinting = true; runner.vx = 260; runner.vy = -40;
-    for (const p of state.players) p.hasBall = false;
-    state.ball.owner = null;
-    const from = pitchPoint(0.62, 0.42);
-    const to = pitchPoint(0.84, 0.32);
-    state.ball.x = from.x; state.ball.y = from.y; state.ball.z = 0;
-    state.ball.vx = 430; state.ball.vy = -90;
-    state.ball.through = { x: to.x, y: to.y, receiverId: runner.id, t: 0 };
-    state.activeId = runner.id;
-    state.message = "Through ball into space — keeper is coming out";
-    state.messageT = 999;
-    state.crowdEnergy = 0.5;
-    state.stats.shots = { home: 6, away: 5 };
-    state.stats.onTarget = { home: 3, away: 2 };
-    state.stats.passes = { home: 48, away: 40 };
-    state.stats.saves = { home: 1, away: 2 };
-    state.stats.possessionTime = { home: 88, away: 76 };
+    for (const c of state.confetti) { c.y = 90 + Math.random() * 280; c.life = 999; }
+    richStats(state,
+      { shots: 10, onTarget: 6, passes: 66, completed: 52, saves: 2, tackles: 8, corners: 4, fouls: 3, yellow: 0, poss: 120 },
+      { shots: 6, onTarget: 3, passes: 48, completed: 33, saves: 3, tackles: 7, corners: 2, fouls: 5, yellow: 1, poss: 84 });
+    pushCommentary(state, "goalHome", { scorer: "Dimas" });
+    pushCommentary(state, "assist", { scorer: "Dimas", assist: "Arka" });
+    state.momentum = 64;
   } else if (shot === "fulltime") {
     state.score = { home: 3, away: 2 };
     state.clock = 90 * 60;
@@ -111,16 +150,20 @@ export function applyShotStage(state, shot) {
     const fw = playerById(state, "home-4");
     giveBall(state, fw);
     state.activeId = fw.id;
-    state.mode = "fulltime";
-    state.stats.shots = { home: 12, away: 9 };
-    state.stats.onTarget = { home: 7, away: 5 };
-    state.stats.passes = { home: 82, away: 64 };
-    state.stats.saves = { home: 3, away: 4 };
-    state.stats.tackles = { home: 11, away: 9 };
-    state.stats.possessionTime = { home: 104, away: 76 };
+    richStats(state,
+      { shots: 12, onTarget: 7, passes: 82, completed: 66, saves: 3, tackles: 11, corners: 6, fouls: 4, yellow: 1, poss: 104 },
+      { shots: 9, onTarget: 5, passes: 64, completed: 44, saves: 4, tackles: 9, corners: 3, fouls: 7, yellow: 2, poss: 76 });
     playerById(state, "home-4").goals = 2;
+    playerById(state, "home-4").assists = 1;
     playerById(state, "home-3").goals = 1;
+    playerById(state, "home-3").assists = 1;
     playerById(state, "away-4").goals = 2;
+    playerById(state, "away-2").assists = 1;
+    playerById(state, "home-0").saves = 3;
+    recordMatch(league, 3, 2, null);
+    state.leagueRecorded = true;
+    state.mode = "fulltime";
+    pushCommentary(state, "fulltimeWin");
     state.crowdEnergy = 0.8;
   }
   return true;
@@ -132,13 +175,15 @@ export function stepShotStage(state, dt) {
       c.x += c.vx * dt * 0.25; c.y += c.vy * dt * 0.25; c.rot += c.vr * dt;
       if (c.y > 560) c.y = 90;
     }
-  }
-  if (state.shotStage === "through") {
-    const runner = playerById(state, "home-4");
-    runner.runPhase += dt * 12;
+    const fw = playerById(state, "home-4");
+    if (fw) fw.runPhase += dt * 6;
   }
   if (state.shotStage === "cover") {
     const fw = playerById(state, "home-4");
-    fw.runPhase += dt * 4;
+    if (fw) fw.runPhase += dt * 4;
+  }
+  if (state.shotStage === "corner") {
+    const taker = state.setPiece ? playerById(state, state.setPiece.takerId) : null;
+    if (taker) taker.runPhase += dt * 2;
   }
 }

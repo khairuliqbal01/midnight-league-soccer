@@ -72,7 +72,19 @@ export function pointInRect(point, rect) {
   return point.x >= rect.x && point.x <= rect.x + rect.w && point.y >= rect.y && point.y <= rect.y + rect.h;
 }
 export const MENU_BUTTONS = {
-  play: { x: VIEW.width / 2 - 170, y: 352, w: 340, h: 56 },
-  penalty: { x: VIEW.width / 2 - 170, y: 422, w: 340, h: 50 },
-  again: { x: VIEW.width / 2 - 160, y: 616, w: 320, h: 48 },
+  play: { x: 532, y: 474, w: 680, h: 54 },
+  newLeague: { x: 532, y: 474, w: 680, h: 54 },
+  practice: { x: 532, y: 538, w: 680, h: 44 },
+  help: { x: 532, y: 590, w: 680, h: 40 },
+  diffAmateur: { x: 532, y: 356, w: 216, h: 40 },
+  diffPro: { x: 756, y: 356, w: 216, h: 40 },
+  diffLegend: { x: 980, y: 356, w: 216, h: 40 },
+  formBalanced: { x: 532, y: 422, w: 216, h: 40 },
+  formAttack: { x: 756, y: 422, w: 216, h: 40 },
+  formWall: { x: 980, y: 422, w: 216, h: 40 },
+  again: { x: 360, y: 656, w: 260, h: 46 },
+  menuBtn: { x: 660, y: 656, w: 260, h: 46 },
+  mentDef: { x: 352, y: 430, w: 176, h: 44 },
+  mentBal: { x: 540, y: 430, w: 176, h: 44 },
+  mentAtt: { x: 728, y: 430, w: 176, h: 44 },
 };

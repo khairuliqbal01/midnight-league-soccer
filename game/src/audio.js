@@ -99,11 +99,19 @@ export function playTackle(audio) {
 }
 export function handleAudioEvents(audio, events) {
   for (const event of events) {
-    if (event.type === "goal") { playGoalCrowd(audio); playWhistle(audio, false); }
+    if (event.type === "goal" || event.type === "penaltyGoal") { playGoalCrowd(audio); playWhistle(audio, false); }
     else if (event.type === "kick") playKick(audio, 0.4);
     else if (event.type === "post") playPost(audio);
-    else if (event.type === "save") playSave(audio);
-    else if (event.type === "tackle") playTackle(audio);
+    else if (event.type === "save" || event.type === "claim") playSave(audio);
+    else if (event.type === "tackle" || event.type === "block") playTackle(audio);
+    else if (event.type === "foul" || event.type === "penaltyAwarded") playWhistle(audio, false);
+    else if (event.type === "card") { playWhistle(audio, false); tone(audio, event.color === "red" ? 300 : 520, 0.18, "square", 0.06); }
+    else if (event.type === "corner") noiseBurst(audio, 0.7, 0.09, 800);
+    else if (event.type === "header" || event.type === "clearance") playKick(audio, 0.55);
+    else if (event.type === "sub") tone(audio, 660, 0.12, "triangle", 0.07);
+    else if (event.type === "shootoutStart") playWhistle(audio, false);
+    else if (event.type === "shootoutKick") { if (event.scored) playGoalCrowd(audio); else playSave(audio); }
+    else if (event.type === "penaltyMiss") playSave(audio);
     else if (event.type === "halftime") playWhistle(audio, false);
     else if (event.type === "fulltime") playWhistle(audio, true);
   }
