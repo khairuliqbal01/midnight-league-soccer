@@ -2,7 +2,7 @@
 
 [![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 [![rank](https://make.fun/badge/best-soccer-game-20261207-1600/khairuliqbal01/midnight-league-soccer/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
-[![reward](https://make.fun/badge/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/khairuliqbal01/midnight-league-soccer/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 
 **Midnight League** — a 5v5 night soccer league under floodlights. You coach the yellow Midnight side through a six-round league against 6 AI clubs, each with its own kit, formation, rated squad and way of playing: Teal Tide presses high, Crimson Counter breaks at pace, Violet Possession keeps the ball, Amber Longshots shoots from anywhere, Iron Wall defends deep behind a superb keeper, and Neon Sprint dribbles at you. Win the league across six rounds — the other fixtures are simulated every round, the table updates live, and drawn matches go to a penalty shootout for a bonus point.
 
